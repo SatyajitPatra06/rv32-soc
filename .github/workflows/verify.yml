@@ -48,3 +48,19 @@ jobs:
             build/fpga/soc.bit
             build/power/*.saif
             build/syn/soc_core.v
+            third_party/sky130/tt.lib
+  power:
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: verify-results, path: . }
+      - name: Power with and without clock gating (OpenSTA)
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w ghcr.io/librelane/librelane:3.0.20 \
+            zsh -c 'for g in ungated gated; do echo "== $g"; LIB=third_party/sky130/tt.lib SAIF=build/power/$g.saif sta -exit -no_splash flow/power.tcl; done' | tee power.txt
+          cat power.txt >> "$GITHUB_STEP_SUMMARY"
+          grep -c '^Total' power.txt | grep -qx 2
+      - uses: actions/upload-artifact@v7
+        with: { name: power, path: power.txt }

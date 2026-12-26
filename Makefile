@@ -121,8 +121,8 @@ power-saif: build/syn/soc_core.v
 	$(CROSS)objcopy -O binary build/power/idle.elf build/power/idle.bin
 	python3 flow/bin2hex.py build/power/idle.bin build/power/idle.hex
 	python3 dft/liberty.py $(LIB) build/syn/soc_core.json build/syn/models.v
-	for g in 0 1; do $(VERILATOR) --cc --exe --build -j $(JOBS) -O3 --trace-saif $(GSIM) --top-module soc_top \
-	  -GINIT_FILE='"build/power/idle.hex"' -GTEST_MODE=$$g --Mdir build/power/obj$$g -CFLAGS "-O2 -std=c++17" \
+	for g in 0 1; do $(VERILATOR) --cc --exe --build -j $(JOBS) -O3 --trace-saif --trace-underscore $(GSIM) --top-module soc_top \
+	  -GINIT_FILE='"build/power/idle.hex"' -GTEST_MODE=$$g --Mdir build/power/obj$$g -CFLAGS "-O0 -std=c++17" \
 	  build/syn/models.v build/syn/soc_core.v rtl/soc/tcm_ram.sv rtl/soc/soc_top.sv $(CURDIR)/dv/soc/tb_soc.cpp -o tb \
 	  > build/power/build$$g.log 2>&1 || { tail -20 build/power/build$$g.log; exit 1; }; \
 	  SAIF_FILE=build/power/$$([ $$g = 0 ] && echo gated || echo ungated).saif ./build/power/obj$$g/tb | tail -1; done
