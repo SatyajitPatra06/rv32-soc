@@ -1,0 +1,5 @@
+`verilator_config
+// Peripheral registers narrower than the bus ignore the upper write bits.
+lint_off -rule UNUSEDSIGNAL -file "*/periph/apb_*.sv" -match "*pwdata*"
+// Bit-index compare against an integer parameter in the reused UART cores.
+lint_off -rule WIDTHEXPAND -file "*/periph/uart_*.v"
