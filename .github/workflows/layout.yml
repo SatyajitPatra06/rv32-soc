@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: pip install librelane==3.0.20
       - name: RTL to GDSII
-        run: librelane --dockerized --run-tag ci -c CLOCK_PERIOD=${{ matrix.period }} flow/pnr/config.yaml
+        run: librelane --docker-no-tty --dockerized --run-tag ci -c CLOCK_PERIOD=${{ matrix.period }} flow/pnr/config.yaml
       - name: Summary
         if: always()
         run: python3 flow/pnr/summary.py flow/pnr/runs/ci | tee -a "$GITHUB_STEP_SUMMARY"
