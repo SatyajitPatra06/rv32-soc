@@ -59,7 +59,7 @@ jobs:
       - name: Power with and without clock gating (OpenSTA)
         run: |
           docker run --rm -v "$PWD:/w" -w /w ghcr.io/librelane/librelane:3.0.20 \
-            zsh -c 'for g in ungated:1 gated:0; do echo "== ${g%:*}"; LIB=third_party/sky130/tt.lib TEST_MODE=${g#*:} SAIF=build/power/${g%:*}.saif sta -exit -no_splash flow/power.tcl; done' | tee power.txt
+            zsh -c 'for g in ungated:0 gated:1; do echo "== ${g%:*}"; LIB=third_party/sky130/tt.lib GATED=${g#*:} SAIF=build/power/${g%:*}.saif sta -exit -no_splash flow/power.tcl; done' | tee power.txt
           cat power.txt >> "$GITHUB_STEP_SUMMARY"
           grep -c '^Total' power.txt | grep -qx 2
       - uses: actions/upload-artifact@v7
