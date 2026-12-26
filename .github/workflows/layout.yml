@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        period: ['20.0', '12.5']
+        period: ['25.0', '20.0']
     steps:
       - uses: actions/checkout@v7
       - run: pip install librelane==3.0.20
@@ -28,4 +28,6 @@ jobs:
             flow/pnr/runs/ci/final/render/**
             flow/pnr/runs/ci/final/gds/**
             flow/pnr/runs/ci/**/summary.rpt
+            flow/pnr/runs/ci/*-openroad-stapostpnr/*/*.rpt
+            flow/pnr/runs/ci/*/*.log
             flow/pnr/runs/ci/*.log

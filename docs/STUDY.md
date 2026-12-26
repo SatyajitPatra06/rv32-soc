@@ -93,8 +93,9 @@ Questions
 3. Why is a wrong scoreboard more dangerous than a missing one?
 4. Read one assertion aloud in plain words, including `disable iff` and `|=>`.
 
-Exercise: add a covergroup bin that is not hit today, then write a constraint
-that hits it.
+Exercise: coverage shows one real gap. No peripheral inserts wait states, so the
+bridge never sees `PREADY` low. Add a test slave that waits a random number of
+cycles, and close the gap.
 
 ## 5. Clock domain crossing (`rtl/lib/async_fifo.sv`)
 

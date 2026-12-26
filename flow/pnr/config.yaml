@@ -26,11 +26,23 @@ VERILOG_FILES:
 VERILOG_DEFINES: [SKY130]
 CLOCK_PORT: clk
 CLOCK_PERIOD: 20.0
-PNR_SDC_FILE: dir::soc_core.sdc
+PNR_SDC_FILE: dir::implement.sdc
 SIGNOFF_SDC_FILE: dir::soc_core.sdc
 FP_CORE_UTIL: 45
 PL_TARGET_DENSITY_PCT: 55
 SYNTH_STRATEGY: DELAY 1
 MAX_FANOUT_CONSTRAINT: 12
-# the gated core clock is balanced together with the free-running clock
-RUN_CTS: true
+
+# repair again after global routing, with margin for what detailed routing adds
+RUN_POST_GRT_DESIGN_REPAIR: true
+RUN_POST_GRT_RESIZER_TIMING: true
+PL_RESIZER_HOLD_SLACK_MARGIN: 0.3
+GRT_RESIZER_HOLD_SLACK_MARGIN: 0.2
+PL_RESIZER_SETUP_SLACK_MARGIN: 0.3
+GRT_RESIZER_SETUP_SLACK_MARGIN: 0.2
+
+# the run fails unless every corner is clean, not only the typical one
+SETUP_VIOLATION_CORNERS: ["*"]
+HOLD_VIOLATION_CORNERS: ["*"]
+MAX_SLEW_VIOLATION_CORNERS: ["*"]
+MAX_CAP_VIOLATION_CORNERS: ["*"]
