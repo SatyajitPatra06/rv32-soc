@@ -128,7 +128,7 @@ power-saif: build/syn/soc_core.v
 	  SAIF_FILE=build/power/$$([ $$g = 0 ] && echo gated || echo ungated).saif ./build/power/obj$$g/tb | tail -1; done
 
 power: power-saif
-	for g in ungated gated; do echo "== $$g"; LIB=$(LIB) SAIF=build/power/$$g.saif sta -exit -no_splash flow/power.tcl; done
+	for g in ungated:1 gated:0; do echo "== $${g%:*}"; LIB=$(LIB) TEST_MODE=$${g#*:} SAIF=build/power/$${g%:*}.saif sta -exit -no_splash flow/power.tcl; done
 
 fpga: build/fw.hex
 	@mkdir -p build/fpga
