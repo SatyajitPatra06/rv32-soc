@@ -1,9 +1,7 @@
 // Instruction decoder: RV32I + Zicsr + Zifencei + MRET/WFI.
 // Every output has a default, so no path can infer a latch, and anything
 // that is not a recognised encoding raises `illegal`.
-module rv32_decoder
-  import rv32_pkg::*;
-(
+module rv32_decoder (
     input  logic [31:0] instr,
     output logic [31:0] imm,
     output logic [3:0]  alu_op,
@@ -40,77 +38,77 @@ module rv32_decoder
   assign imm_j = {{11{instr[31]}}, instr[31], instr[19:12], instr[20], instr[30:21], 1'b0};
 
   always_comb begin
-    imm = imm_i;      alu_op = ALU_ADD;  a_is_pc = 1'b0;   b_is_imm = 1'b1;
+    imm = imm_i;      alu_op = rv32_pkg::ALU_ADD;  a_is_pc = 1'b0;   b_is_imm = 1'b1;
     uses_rs1 = 1'b0;  uses_rs2 = 1'b0;   rd_we = 1'b0;
     is_load = 1'b0;   is_store = 1'b0;   is_branch = 1'b0;
     is_jal = 1'b0;    is_jalr = 1'b0;
-    csr_op = CSR_NONE; csr_imm = 1'b0;
+    csr_op = rv32_pkg::CSR_NONE; csr_imm = 1'b0;
     is_ecall = 1'b0;  is_ebreak = 1'b0;  is_mret = 1'b0;
     is_wfi = 1'b0;    is_fencei = 1'b0;  illegal = 1'b0;
 
     case (opcode)
-      OPC_LUI: begin
-        imm = imm_u; alu_op = ALU_B; rd_we = 1'b1;
+      rv32_pkg::OPC_LUI: begin
+        imm = imm_u; alu_op = rv32_pkg::ALU_B; rd_we = 1'b1;
       end
-      OPC_AUIPC: begin
+      rv32_pkg::OPC_AUIPC: begin
         imm = imm_u; a_is_pc = 1'b1; rd_we = 1'b1;
       end
-      OPC_JAL: begin
+      rv32_pkg::OPC_JAL: begin
         imm = imm_j; is_jal = 1'b1; rd_we = 1'b1;
       end
-      OPC_JALR: begin
+      rv32_pkg::OPC_JALR: begin
         is_jalr = 1'b1; uses_rs1 = 1'b1; rd_we = 1'b1;
         illegal = (funct3 != 3'b000);
       end
-      OPC_BRANCH: begin
+      rv32_pkg::OPC_BRANCH: begin
         imm = imm_b; is_branch = 1'b1; uses_rs1 = 1'b1; uses_rs2 = 1'b1;
         illegal = (funct3 == 3'b010) || (funct3 == 3'b011);
       end
-      OPC_LOAD: begin
+      rv32_pkg::OPC_LOAD: begin
         is_load = 1'b1; uses_rs1 = 1'b1; rd_we = 1'b1;
         illegal = (funct3 == 3'b011) || (funct3 == 3'b110) || (funct3 == 3'b111);
       end
-      OPC_STORE: begin
+      rv32_pkg::OPC_STORE: begin
         imm = imm_s; is_store = 1'b1; uses_rs1 = 1'b1; uses_rs2 = 1'b1;
         illegal = (funct3 > 3'b010);
       end
-      OPC_OPIMM: begin
+      rv32_pkg::OPC_OPIMM: begin
         uses_rs1 = 1'b1; rd_we = 1'b1;
         case (funct3)
-          3'b000: alu_op = ALU_ADD;
-          3'b001: begin alu_op = ALU_SLL; illegal = (funct7 != 7'b0); end
-          3'b010: alu_op = ALU_SLT;
-          3'b011: alu_op = ALU_SLTU;
-          3'b100: alu_op = ALU_XOR;
+          3'b000: alu_op = rv32_pkg::ALU_ADD;
+          3'b001: begin alu_op = rv32_pkg::ALU_SLL; illegal = (funct7 != 7'b0); end
+          3'b010: alu_op = rv32_pkg::ALU_SLT;
+          3'b011: alu_op = rv32_pkg::ALU_SLTU;
+          3'b100: alu_op = rv32_pkg::ALU_XOR;
           3'b101: begin
-            alu_op  = funct7[5] ? ALU_SRA : ALU_SRL;
+            alu_op  = funct7[5] ? rv32_pkg::ALU_SRA : rv32_pkg::ALU_SRL;
             illegal = (funct7 != 7'b0000000) && (funct7 != 7'b0100000);
           end
-          3'b110: alu_op = ALU_OR;
-          default: alu_op = ALU_AND;
+          3'b110: alu_op = rv32_pkg::ALU_OR;
+          default: alu_op = rv32_pkg::ALU_AND;
         endcase
       end
-      OPC_OP: begin
+      rv32_pkg::OPC_OP: begin
         b_is_imm = 1'b0; uses_rs1 = 1'b1; uses_rs2 = 1'b1; rd_we = 1'b1;
         case (funct3)
-          3'b000: alu_op = funct7[5] ? ALU_SUB : ALU_ADD;
-          3'b001: alu_op = ALU_SLL;
-          3'b010: alu_op = ALU_SLT;
-          3'b011: alu_op = ALU_SLTU;
-          3'b100: alu_op = ALU_XOR;
-          3'b101: alu_op = funct7[5] ? ALU_SRA : ALU_SRL;
-          3'b110: alu_op = ALU_OR;
-          default: alu_op = ALU_AND;
+          3'b000: alu_op = funct7[5] ? rv32_pkg::ALU_SUB : rv32_pkg::ALU_ADD;
+          3'b001: alu_op = rv32_pkg::ALU_SLL;
+          3'b010: alu_op = rv32_pkg::ALU_SLT;
+          3'b011: alu_op = rv32_pkg::ALU_SLTU;
+          3'b100: alu_op = rv32_pkg::ALU_XOR;
+          3'b101: alu_op = funct7[5] ? rv32_pkg::ALU_SRA : rv32_pkg::ALU_SRL;
+          3'b110: alu_op = rv32_pkg::ALU_OR;
+          default: alu_op = rv32_pkg::ALU_AND;
         endcase
         illegal = !((funct7 == 7'b0000000) ||
                     (funct7 == 7'b0100000 && (funct3 == 3'b000 || funct3 == 3'b101)));
       end
-      OPC_FENCE: begin
+      rv32_pkg::OPC_FENCE: begin
         // One hart and in-order memory accesses: FENCE is a NOP.
         is_fencei = (funct3 == 3'b001);
         illegal   = (funct3 != 3'b000) && (funct3 != 3'b001);
       end
-      OPC_SYSTEM: begin
+      rv32_pkg::OPC_SYSTEM: begin
         if (funct3 == 3'b000) begin
           case (instr[31:7])
             {12'h000, 13'b0}: is_ecall  = 1'b1;

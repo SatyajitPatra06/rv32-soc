@@ -1,7 +1,5 @@
 // Machine-mode CSRs, trap entry/return and interrupt selection.
-module rv32_csr
-  import rv32_pkg::*;
-(
+module rv32_csr (
     input  logic        clk,
     input  logic        rst_n,
     // CSR instruction in MEM
@@ -69,19 +67,19 @@ module rv32_csr
       default: known = 1'b0;
     endcase
   end
-  assign illegal = (op != CSR_NONE) && (!known || (wen && addr[11:10] == 2'b11));
+  assign illegal = (op != rv32_pkg::CSR_NONE) && (!known || (wen && addr[11:10] == 2'b11));
 
   logic [31:0] wval;
   always_comb begin
     case (op)
-      CSR_RS:  wval = rdata | wdata;
-      CSR_RC:  wval = rdata & ~wdata;
+      rv32_pkg::CSR_RS:  wval = rdata | wdata;
+      rv32_pkg::CSR_RC:  wval = rdata & ~wdata;
       default: wval = wdata;
     endcase
   end
 
   logic do_write;
-  assign do_write = commit && (op != CSR_NONE) && wen && !illegal;
+  assign do_write = commit && (op != rv32_pkg::CSR_NONE) && wen && !illegal;
 
   logic wr_instret;
   assign wr_instret = do_write && (addr == 12'hB02 || addr == 12'hB82);

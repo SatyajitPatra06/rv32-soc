@@ -7,8 +7,8 @@ import glob, os, shutil, subprocess, sys
 MUTANTS = [
     ("rv32_alu.sv", "a_s >>> b[4:0]", "a >>> b[4:0]", "SRA behaves as SRL"),
     ("rv32_core.sv", "ex_rs1_q <= ex_rs1;", "ex_rs1_q <= ex_rs1_q;", "forwarded value lost during a stall"),
-    ("rv32_core.sv", "(ex_load_q || ex_csr_op_q != CSR_NONE) &&", "(ex_csr_op_q != CSR_NONE) &&", "no load-use stall"),
-    ("rv32_core.sv", "(ex_load_q || ex_csr_op_q != CSR_NONE) &&", "ex_load_q &&", "no CSR-use stall"),
+    ("rv32_core.sv", "(ex_load_q || ex_csr_op_q != rv32_pkg::CSR_NONE) &&", "(ex_csr_op_q != rv32_pkg::CSR_NONE) &&", "no load-use stall"),
+    ("rv32_core.sv", "(ex_load_q || ex_csr_op_q != rv32_pkg::CSR_NONE) &&", "ex_load_q &&", "no CSR-use stall"),
     ("rv32_core.sv", "{4{mem_store_q[7:0]}}", "mem_store_q", "SB ignores the byte lane"),
     ("rv32_core.sv", "{ex_sum[31:1], 1'b0}", "ex_sum", "JALR keeps bit 0"),
     ("rv32_core.sv", "&& !inflight_q && !mem_wfi_q", "&& !mem_wfi_q", "interrupt aborts a bus access"),

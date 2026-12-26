@@ -3,3 +3,5 @@
 lint_off -rule UNUSEDSIGNAL -file "*/periph/apb_*.sv" -match "*pwdata*"
 // Bit-index compare against an integer parameter in the reused UART cores.
 lint_off -rule WIDTHEXPAND -file "*/periph/uart_*.v"
+// Assertions sample rst_n in `disable iff`, which looks like a synchronous use.
+lint_off -rule SYNCASYNCNET -file "*/lib/reset_sync.sv"

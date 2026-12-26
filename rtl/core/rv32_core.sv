@@ -9,9 +9,7 @@
 // All architectural side effects other than the register write happen in MEM,
 // so an exception or interrupt taken there is precise: every older
 // instruction has finished and every younger one can simply be flushed.
-module rv32_core
-  import rv32_pkg::*;
-#(
+module rv32_core #(
     parameter logic [31:0] RESET_PC = 32'h8000_0000
 ) (
     input  logic        clk,
@@ -126,7 +124,7 @@ module rv32_core
   logic        ex_fencei_q, ex_illegal_q;
 
   assign load_use = id_valid_q && ex_valid_q && ex_rd_we_q && (ex_instr_q[11:7] != 5'd0) &&
-                    (ex_load_q || ex_csr_op_q != CSR_NONE) &&
+                    (ex_load_q || ex_csr_op_q != rv32_pkg::CSR_NONE) &&
                     ((id_uses_rs1 && id_instr_q[19:15] == ex_instr_q[11:7]) ||
                      (id_uses_rs2 && id_instr_q[24:20] == ex_instr_q[11:7]));
 
@@ -138,7 +136,7 @@ module rv32_core
       ex_pc_q <= '0; ex_instr_q <= '0; ex_imm_q <= '0; ex_rs1_q <= '0; ex_rs2_q <= '0;
       ex_alu_op_q <= '0; ex_a_is_pc_q <= 1'b0; ex_b_is_imm_q <= 1'b0; ex_rd_we_q <= 1'b0;
       ex_load_q <= 1'b0; ex_store_q <= 1'b0; ex_branch_q <= 1'b0;
-      ex_jal_q <= 1'b0; ex_jalr_q <= 1'b0; ex_csr_op_q <= CSR_NONE; ex_csr_imm_q <= 1'b0;
+      ex_jal_q <= 1'b0; ex_jalr_q <= 1'b0; ex_csr_op_q <= rv32_pkg::CSR_NONE; ex_csr_imm_q <= 1'b0;
       ex_ecall_q <= 1'b0; ex_ebreak_q <= 1'b0; ex_mret_q <= 1'b0; ex_wfi_q <= 1'b0;
       ex_fencei_q <= 1'b0; ex_illegal_q <= 1'b0;
     end else if (mem_redirect) begin
@@ -233,15 +231,15 @@ module rv32_core
       2'b01:   ex_misalign_data = alu_y[0];
       default: ex_misalign_data = |alu_y[1:0];
     endcase
-    ex_exc = 1'b1; ex_exc_code = EXC_ILLEGAL; ex_exc_val = 32'b0;
-    if (ex_illegal_q)            begin ex_exc_code = EXC_ILLEGAL;          ex_exc_val = ex_instr_q; end
-    else if (ex_misalign_fetch)  begin ex_exc_code = EXC_INSTR_MISALIGNED; ex_exc_val = ex_target;  end
-    else if (ex_ecall_q)               ex_exc_code = EXC_ECALL_M;
-    else if (ex_ebreak_q)        begin ex_exc_code = EXC_BREAKPOINT;       ex_exc_val = ex_pc_q;    end
+    ex_exc = 1'b1; ex_exc_code = rv32_pkg::EXC_ILLEGAL; ex_exc_val = 32'b0;
+    if (ex_illegal_q)            begin ex_exc_code = rv32_pkg::EXC_ILLEGAL;          ex_exc_val = ex_instr_q; end
+    else if (ex_misalign_fetch)  begin ex_exc_code = rv32_pkg::EXC_INSTR_MISALIGNED; ex_exc_val = ex_target;  end
+    else if (ex_ecall_q)               ex_exc_code = rv32_pkg::EXC_ECALL_M;
+    else if (ex_ebreak_q)        begin ex_exc_code = rv32_pkg::EXC_BREAKPOINT;       ex_exc_val = ex_pc_q;    end
     else if (ex_load_q && ex_misalign_data)
-                                 begin ex_exc_code = EXC_LOAD_MISALIGNED;  ex_exc_val = alu_y;      end
+                                 begin ex_exc_code = rv32_pkg::EXC_LOAD_MISALIGNED;  ex_exc_val = alu_y;      end
     else if (ex_store_q && ex_misalign_data)
-                                 begin ex_exc_code = EXC_STORE_MISALIGNED; ex_exc_val = alu_y;      end
+                                 begin ex_exc_code = rv32_pkg::EXC_STORE_MISALIGNED; ex_exc_val = alu_y;      end
     else                               ex_exc = 1'b0;
   end
 
@@ -250,7 +248,7 @@ module rv32_core
       mem_valid_q <= 1'b0;
       mem_pc_q <= '0; mem_instr_q <= '0; mem_result_q <= '0; mem_store_q <= '0;
       mem_rd_we_q <= 1'b0; mem_load_q <= 1'b0; mem_store_en_q <= 1'b0;
-      mem_csr_op_q <= CSR_NONE; mem_mret_q <= 1'b0; mem_wfi_q <= 1'b0; mem_fencei_q <= 1'b0;
+      mem_csr_op_q <= rv32_pkg::CSR_NONE; mem_mret_q <= 1'b0; mem_wfi_q <= 1'b0; mem_fencei_q <= 1'b0;
       mem_exc_q <= 1'b0; mem_exc_code_q <= '0; mem_exc_val_q <= '0;
     end else if (mem_redirect) begin
       mem_valid_q <= 1'b0;
@@ -270,12 +268,12 @@ module rv32_core
       mem_exc_code_q <= ex_exc_code;
       mem_exc_val_q  <= ex_exc_val;
       if (ex_jal_q || ex_jalr_q)        mem_result_q <= ex_pc_q + 32'd4;
-      else if (ex_csr_op_q != CSR_NONE) mem_result_q <= ex_csr_imm_q ? {27'b0, ex_instr_q[19:15]}
+      else if (ex_csr_op_q != rv32_pkg::CSR_NONE) mem_result_q <= ex_csr_imm_q ? {27'b0, ex_instr_q[19:15]}
                                                                      : ex_rs1;
       else                              mem_result_q <= alu_y;
     end
   end
-  assign mem_fwd_ok = mem_valid_q && mem_rd_we_q && !mem_load_q && (mem_csr_op_q == CSR_NONE);
+  assign mem_fwd_ok = mem_valid_q && mem_rd_we_q && !mem_load_q && (mem_csr_op_q == rv32_pkg::CSR_NONE);
 
   // --- traps
   logic        irq_take, irq_wake, take_irq, csr_illegal, bus_fault, take_exc, take_trap;
@@ -294,9 +292,9 @@ module rv32_core
     trap_val = 32'b0;
     if (take_irq)         trap_cause = irq_cause;
     else if (mem_exc_q)   begin trap_cause = mem_exc_code_q; trap_val = mem_exc_val_q; end
-    else if (csr_illegal) begin trap_cause = EXC_ILLEGAL;    trap_val = mem_instr_q;   end
+    else if (csr_illegal) begin trap_cause = rv32_pkg::EXC_ILLEGAL;    trap_val = mem_instr_q;   end
     else begin
-      trap_cause = mem_load_q ? EXC_LOAD_FAULT : EXC_STORE_FAULT;
+      trap_cause = mem_load_q ? rv32_pkg::EXC_LOAD_FAULT : rv32_pkg::EXC_STORE_FAULT;
       trap_val   = mem_result_q;
     end
   end
@@ -317,8 +315,8 @@ module rv32_core
   rv32_csr u_csr (
       .clk(clk), .rst_n(rst_n),
       .addr(mem_instr_q[31:20]),
-      .op(mem_valid_q && !mem_exc_q ? mem_csr_op_q : CSR_NONE),
-      .wen(mem_csr_op_q == CSR_RW || mem_instr_q[19:15] != 5'd0),
+      .op(mem_valid_q && !mem_exc_q ? mem_csr_op_q : rv32_pkg::CSR_NONE),
+      .wen(mem_csr_op_q == rv32_pkg::CSR_RW || mem_instr_q[19:15] != 5'd0),
       .wdata(mem_result_q), .commit(mem_commit), .rdata(csr_rdata), .illegal(csr_illegal),
       .trap(take_trap), .trap_is_irq(take_irq), .trap_cause(trap_cause),
       .trap_pc(mem_pc_q[31:2]), .trap_val(trap_val), .mret(mem_commit && mem_mret_q),
@@ -370,7 +368,7 @@ module rv32_core
       wb_we_q <= mem_commit && mem_rd_we_q && (mem_instr_q[11:7] != 5'd0);
       wb_rd_q <= mem_instr_q[11:7];
       if (mem_load_q)                    wb_data_q <= load_data;
-      else if (mem_csr_op_q != CSR_NONE) wb_data_q <= csr_rdata;
+      else if (mem_csr_op_q != rv32_pkg::CSR_NONE) wb_data_q <= csr_rdata;
       else                               wb_data_q <= mem_result_q;
     end
   end
@@ -385,7 +383,7 @@ module rv32_core
     rvfi_rd       = (mem_commit && mem_rd_we_q) ? mem_instr_q[11:7] : 5'd0;
     if (rvfi_rd == 5'd0)               rvfi_rd_wdata = 32'b0;
     else if (mem_load_q)               rvfi_rd_wdata = load_data;
-    else if (mem_csr_op_q != CSR_NONE) rvfi_rd_wdata = csr_rdata;
+    else if (mem_csr_op_q != rv32_pkg::CSR_NONE) rvfi_rd_wdata = csr_rdata;
     else                               rvfi_rd_wdata = mem_result_q;
   end
 endmodule

@@ -6,6 +6,7 @@
 module soc_core (
     input  logic        clk,
     input  logic        arst_n,
+    input  logic        test_mode,     // scan test: clock gate on, reset synchroniser bypassed
     output logic [13:0] ram_i_addr,
     input  logic [31:0] ram_i_rdata,
     output logic        ram_d_en,
@@ -20,9 +21,10 @@ module soc_core (
     output logic [7:0]  gpio_oe,
     output logic        core_sleep
 );
-  logic rst_n, core_clk;
-  reset_sync u_rst (.clk(clk), .arst_n(arst_n), .rst_n(rst_n));
-  clkgate u_cg (.clk(clk), .en(!core_sleep), .gclk(core_clk));
+  logic rst_sync_n, rst_n, core_clk;
+  reset_sync u_rst (.clk(clk), .arst_n(arst_n), .rst_n(rst_sync_n));
+  assign rst_n = test_mode ? arst_n : rst_sync_n;
+  clkgate u_cg (.clk(clk), .en(!core_sleep), .te(test_mode), .gclk(core_clk));
 
   /* verilator lint_off UNUSEDSIGNAL */
   logic [31:0] imem_addr;            // fetches wrap inside the RAM window
