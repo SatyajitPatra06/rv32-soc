@@ -1,0 +1,50 @@
+name: verify
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: YosysHQ/setup-oss-cad-suite@v4
+        with: { version: '2026-12-26' }
+      - run: sudo apt-get update -q && sudo apt-get install -yq gcc-riscv64-unknown-elf z3
+      - name: Lint
+        run: make lint
+      - name: Official riscv-tests
+        run: make core-isa CROSS=riscv64-unknown-elf- JOBS=4
+      - name: Random programs in lockstep with the reference model
+        run: make core-random SEEDS=100 INSTRS=50000 JOBS=4
+      - name: Core bench catches injected bugs
+        run: make mutation
+      - name: Firmware on the RTL SoC
+        run: make soc CROSS=riscv64-unknown-elf- JOBS=4
+      - name: Async FIFO
+        run: make cdc JOBS=4
+      - name: UVM
+        run: make uvm UVM_SEEDS=5 JOBS=4
+      - name: Code coverage
+        run: make coverage
+      - name: Synthesis and firmware on the gate-level netlist
+        run: make syn gls CROSS=riscv64-unknown-elf- JOBS=4
+      - name: Scan insertion, ATPG and pattern replay
+        run: make dft JOBS=4
+      - name: FPGA build (ECP5)
+        run: make fpga CROSS=riscv64-unknown-elf-
+      - name: Activity for power analysis
+        run: make power-saif CROSS=riscv64-unknown-elf- JOBS=4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verify-results
+          path: |
+            build/coverage.txt
+            build/dft/report.txt
+            build/dft/replay.txt
+            build/syn/stat.txt
+            build/fpga/pnr.log
+            build/fpga/soc.bit
+            build/power/*.saif
+            build/syn/soc_core.v

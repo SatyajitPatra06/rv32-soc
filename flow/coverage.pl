@@ -1,20 +1,25 @@
 #!/usr/bin/env perl
-# Per-file line coverage from an lcov file, RTL only. Lists the missed lines.
+# Merge raw Verilator coverage files and report line and branch points per RTL
+# file. A point counts as hit if any instance in any simulation reached it.
 use strict; use warnings;
-my ($file, %hit, %all, %miss);
-while (<>) {
-    if (/^SF:(.*)/) { $file = $1; $file =~ s{.*(rtl/)}{$1}; }
-    elsif (/^DA:(\d+),(\d+)/) {
-        my ($line, $count) = ($1, $2);
-        next unless $file =~ m{^rtl/};
-        $all{$file}{$line} = 1; $hit{$file}{$line} = 1 if $count > 0;
+my %n;                                          # file -> point -> count
+for my $path (@ARGV) {
+    open my $fh, '<', $path or die "$path: $!";
+    while (<$fh>) {
+        next unless /^C '(.*)' (\d+)$/;
+        my ($key, $count) = ($1, $2);
+        my %k = map { split /\x02/, $_, 2 } grep { /\x02/ } split /\x01/, $key;
+        next unless ($k{f} // '') =~ m{^rtl/} && ($k{t} // '') =~ /^(line|branch)$/;
+        $n{$k{f}}{"$k{l}:$k{n}:" . ($k{o} // '')} += $count;
     }
+    close $fh;
 }
 my ($h, $t) = (0, 0);
-for my $f (sort keys %all) {
-    my @l = sort { $a <=> $b } keys %{$all{$f}};
-    my @m = grep { !$hit{$f}{$_} } @l;
-    $h += @l - @m; $t += @l;
-    printf "%-32s %5.1f%%%s\n", $f, 100 * (@l - @m) / @l, @m ? "   missed: " . join(',', @m[0 .. ($#m > 11 ? 11 : $#m)]) : '';
+for my $f (sort keys %n) {
+    my @p = sort { ($a =~ /^(\d+)/)[0] <=> ($b =~ /^(\d+)/)[0] } keys %{$n{$f}};
+    my @m = grep { !$n{$f}{$_} } @p;
+    $h += @p - @m; $t += @p;
+    printf "%-28s %3d/%3d %5.1f%%%s\n", $f, @p - @m, scalar @p, 100 * (@p - @m) / @p,
+        @m ? '  missed ' . join(', ', map { /^(\d+):\d+:(.*)/; "$1 $2" } @m) : '';
 }
-printf "%-32s %5.1f%%  (%d of %d lines)\n", 'TOTAL', 100 * $h / $t, $h, $t;
+printf "%-28s %3d/%3d %5.1f%%\n", 'TOTAL line+branch points', $h, $t, 100 * $h / $t;

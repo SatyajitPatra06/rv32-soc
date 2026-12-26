@@ -14,7 +14,7 @@ TOP_RTL  := $(SOC_RTL) rtl/soc/tcm_ram.sv rtl/soc/soc_top.sv
 COV      := --coverage-line --coverage-toggle
 VWARN    := -Wall -Wno-DECLFILENAME -Wno-UNUSEDPARAM
 
-.PHONY: all lint test core-random core-isa mutation soc fw uvm uvm-build uvm-mutation cdc syn gls dft coverage
+.PHONY: all lint test core-random core-isa mutation soc fw uvm uvm-build uvm-mutation cdc syn gls dft coverage fpga power-saif power
 all: lint test
 
 lint:
@@ -113,6 +113,31 @@ gls: build/syn/soc_core.v build/fw.hex
 	  $(CURDIR)/dv/soc/tb_soc.cpp -o tb_gls > build/gls.log 2>&1 || { tail -20 build/gls.log; exit 1; }
 	./build/gls/tb_gls | sed 's/^PASS soc/PASS gate-level soc/' | tee build/gls.out | tail -2; grep -q '^PASS' build/gls.out
 
+# switching activity of an idle-dominated workload, with and without the clock gate
+power-saif: build/syn/soc_core.v
+	@mkdir -p build/power
+	$(CROSS)gcc -march=rv32i_zicsr -mabi=ilp32 -Os -Wall -ffreestanding -nostdlib -Wl,--no-warn-rwx-segments \
+	  -T sw/link.ld sw/crt0.S sw/idle.c -lgcc -o build/power/idle.elf
+	$(CROSS)objcopy -O binary build/power/idle.elf build/power/idle.bin
+	python3 flow/bin2hex.py build/power/idle.bin build/power/idle.hex
+	python3 dft/liberty.py $(LIB) build/syn/soc_core.json build/syn/models.v
+	for g in 0 1; do $(VERILATOR) --cc --exe --build -j $(JOBS) -O3 --trace-saif $(GSIM) --top-module soc_top \
+	  -GINIT_FILE='"build/power/idle.hex"' -GTEST_MODE=$$g --Mdir build/power/obj$$g -CFLAGS "-O2 -std=c++17" \
+	  build/syn/models.v build/syn/soc_core.v rtl/soc/tcm_ram.sv rtl/soc/soc_top.sv $(CURDIR)/dv/soc/tb_soc.cpp -o tb \
+	  > build/power/build$$g.log 2>&1 || { tail -20 build/power/build$$g.log; exit 1; }; \
+	  SAIF_FILE=build/power/$$([ $$g = 0 ] && echo gated || echo ungated).saif ./build/power/obj$$g/tb | tail -1; done
+
+power: power-saif
+	for g in ungated gated; do echo "== $$g"; LIB=$(LIB) SAIF=build/power/$$g.saif sta -exit -no_splash flow/power.tcl; done
+
+fpga: build/fw.hex
+	@mkdir -p build/fpga
+	yosys -q -c flow/fpga/synth_ecp5.tcl
+	nextpnr-ecp5 --85k --package CABGA381 --json build/fpga/soc.json --lpf flow/fpga/ulx3s.lpf \
+	  --textcfg build/fpga/soc.config --report build/fpga/report.json 2> build/fpga/pnr.log || { tail -20 build/fpga/pnr.log; exit 1; }
+	ecppack build/fpga/soc.config build/fpga/soc.bit
+	@grep -E 'Max frequency|TRELLIS_COMB:|TRELLIS_FF:|DP16KD:' build/fpga/pnr.log | tail -4
+
 CHAINS ?= 8
 WORDS  ?= 1024
 dft: build/syn_scan/soc_core.json
@@ -129,7 +154,6 @@ dft: build/syn_scan/soc_core.json
 
 # merged RTL code coverage over every simulation (UVM library excluded)
 coverage:
-	verilator_coverage --filter-type line --write-info build/cov.info build/cov/*.dat build/uvm/*.dat > /dev/null
-	perl flow/coverage.pl build/cov.info
+	perl flow/coverage.pl build/cov/*.dat build/uvm/*.dat | tee build/coverage.txt
 
 test: core-isa core-random soc uvm cdc

@@ -582,6 +582,9 @@ package periph_pkg;
       bad = uart_item::type_id::create("bad"); bad.data = 8'h3C; bad.bad_stop = 1;
       e.usqr.execute_item(bad);
       expect_bits(16'h1004, 32'h204, 32'h200, "framing error flag, byte dropped");
+      // a low pulse shorter than half a bit is noise, not a start bit
+      pins.uart_rx <= 0; clocks(BIT_CLKS / 4); pins.uart_rx <= 1; clocks(BIT_CLKS * 12);
+      expect_bits(16'h1004, 32'h30C, 32'h200, "glitch was taken as a frame");
       // one byte moves straight to the shifter, so 9 fit and the 10th must fail
       for (int i = 0; i < 9; i++) wr(16'h1000, 32'h41 + i);
       expect_bits(16'h1004, 2, 2, "tx_full"); wr(16'h1000, 32'hFF, 2'b10);

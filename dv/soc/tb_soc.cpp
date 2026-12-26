@@ -6,8 +6,12 @@
 #include "Vsoc_top.h"
 #include "verilated.h"
 #include "verilated_cov.h"
-#if VM_TRACE
+#if VM_TRACE_SAIF
+#include "verilated_saif_c.h"
+typedef VerilatedSaifC Tracer;
+#elif VM_TRACE
 #include "verilated_vcd_c.h"
+typedef VerilatedVcdC Tracer;
 #endif
 
 int main(int argc, char **argv) {
@@ -16,7 +20,8 @@ int main(int argc, char **argv) {
   const int BIT = 16 * 3;                     // firmware sets DIV = 3
 #if VM_TRACE
   Verilated::traceEverOn(true);
-  auto *t = new VerilatedVcdC; d->trace(t, 99); t->open("build/soc.vcd");
+  const char *tf = getenv("SAIF_FILE");
+  auto *t = new Tracer; d->trace(t, 99); t->open(tf ? tf : "build/soc.vcd");
 #endif
   uint64_t cyc = 0, asleep = 0; std::string line, all, reply;
   int rx_state = -1, rx_cnt = 0, rx_shift = 0, tx_bit = -1, tx_cnt = 0; uint8_t tx_byte = 0;
@@ -33,11 +38,11 @@ int main(int argc, char **argv) {
     d->gpio_in = d->gpio_out & d->gpio_oe;    // board loopback
     d->clk = 1; d->eval();
 #if VM_TRACE
-    t->dump(10 * cyc + 5);
+    t->dump(20000 * cyc + 10000);           // 50 MHz in ps
 #endif
     d->clk = 0; d->eval();
 #if VM_TRACE
-    t->dump(10 * cyc + 10);
+    t->dump(20000 * cyc + 20000);
 #endif
     cyc++; asleep += d->core_sleep;
     // decode the serial output

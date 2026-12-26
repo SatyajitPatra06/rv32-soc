@@ -1,0 +1,36 @@
+# LibreLane (OpenROAD based) RTL-to-GDSII configuration for SKY130.
+meta:
+  version: 2
+  flow: Classic
+DESIGN_NAME: soc_core
+VERILOG_FILES:
+  - dir::../../rtl/core/rv32_pkg.sv
+  - dir::../../rtl/core/rv32_alu.sv
+  - dir::../../rtl/core/rv32_regfile.sv
+  - dir::../../rtl/core/rv32_decoder.sv
+  - dir::../../rtl/core/rv32_csr.sv
+  - dir::../../rtl/core/rv32_core.sv
+  - dir::../../rtl/lib/clkgate.sv
+  - dir::../../rtl/lib/reset_sync.sv
+  - dir::../../rtl/lib/sync_fifo.sv
+  - dir::../../rtl/bus/axil_master.sv
+  - dir::../../rtl/bus/axil_to_apb.sv
+  - dir::../../rtl/periph/uart_baud_gen.v
+  - dir::../../rtl/periph/uart_tx.v
+  - dir::../../rtl/periph/uart_rx.v
+  - dir::../../rtl/periph/apb_uart.sv
+  - dir::../../rtl/periph/apb_timer.sv
+  - dir::../../rtl/periph/apb_gpio.sv
+  - dir::../../rtl/soc/periph_subsys.sv
+  - dir::../../rtl/soc/soc_core.sv
+VERILOG_DEFINES: [SKY130]
+CLOCK_PORT: clk
+CLOCK_PERIOD: 20.0
+PNR_SDC_FILE: dir::soc_core.sdc
+SIGNOFF_SDC_FILE: dir::soc_core.sdc
+FP_CORE_UTIL: 45
+PL_TARGET_DENSITY_PCT: 55
+SYNTH_STRATEGY: DELAY 1
+MAX_FANOUT_CONSTRAINT: 12
+# the gated core clock is balanced together with the free-running clock
+RUN_CTS: true
