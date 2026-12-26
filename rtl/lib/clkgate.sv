@@ -19,7 +19,7 @@ module clkgate (
   logic en_latched;
   /* verilator lint_off COMBDLY */
   /* verilator lint_off LATCH */
-  always_latch if (!clk) en_latched <= en | te;
+  always_latch if (!clk) en_latched = en | te;
   /* verilator lint_on LATCH */
   /* verilator lint_on COMBDLY */
   assign gclk = clk & en_latched;
